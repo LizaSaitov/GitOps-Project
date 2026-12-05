@@ -9,7 +9,7 @@ spec:
         repoURL: https://github.com/LizaSaitov/GitOps-Project.git
         revision: main
         directories:
-          - path: helmchart/env/*
+          - path: env/qa/*.yaml
   template:
     metadata:
       name: 'env-{{path.basename}}'
