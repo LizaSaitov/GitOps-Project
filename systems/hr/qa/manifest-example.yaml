@@ -1,0 +1,43 @@
+# systems/hr/qa/docker-app-demo.yaml
+# output of: helm template docker-app-demo ./helmchart --set pods.tag=26
+# (ConfigMap and Ingress omitted here for brevity)
+---
+kind: Service
+apiVersion: v1
+metadata:
+  name: docker-app-demo
+  labels:
+    app: docker-app-demo
+spec:
+  selector:
+    app: docker-app-demo
+  type: ClusterIP
+  ports:
+  - name: http
+    protocol: TCP
+    port: 8080
+    targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: docker-app-demo-deployment
+  labels:
+    app: docker-app-demo
+spec:
+  selector:
+    matchLabels:
+      app: docker-app-demo
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        app: docker-app-demo
+    spec:
+      containers:
+        - name: docker-app-demo
+          image: "lizaaliza/docker-app-demo:26"
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+
