@@ -4,27 +4,36 @@ metadata:
   name: env-applicationset
   namespace: argocd
 spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
   generators:
     - git:
         repoURL: https://github.com/LizaSaitov/GitOps-Project.git
         revision: main
-        directories:
+        files:
+          # one file = one Application: systems/<department>/qa/<app>.yaml
           - path: "systems/*/qa/*.yaml"
   template:
     metadata:
-      name: 'env-{{path.basename}}'
+      # e.g. hr-qa-docker-app-demo
+      name: '{{index .path.segments 1}}-{{index .path.segments 2}}-{{.path.filename | trimSuffix ".yaml" | lower}}'
     spec:
       project: default
       source:
         repoURL: https://github.com/LizaSaitov/GitOps-Project.git
         targetRevision: main
-        path: helmchart
+        # apply only this app's rendered file (delete helm.valueFiles, lines 22-24)
+        path: '{{.path.path}}'
+        directory:
+          include: '{{.path.filename}}'
+      # line 27 becomes: namespace: '{{index .path.segments 1}}'   (the department, e.g. hr)
+
         helm:
           valueFiles:
-            - 'env/{{path.basename}}/values.yaml'
+            - '{{.path.path}}'
       destination:
         server: https://kubernetes.default.svc
-        namespace: '{{path.basename}}'
+        namespace: '{{path.filename}}'
       syncPolicy:
         automated:
           prune: true
