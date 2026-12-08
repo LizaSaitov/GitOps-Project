@@ -26,14 +26,9 @@ spec:
         path: '{{.path.path}}'
         directory:
           include: '{{.path.filename}}'
-      # line 27 becomes: namespace: '{{index .path.segments 1}}'   (the department, e.g. hr)
-
-        helm:
-          valueFiles:
-            - '{{.path.path}}'
       destination:
         server: https://kubernetes.default.svc
-        namespace: '{{path.filename}}'
+        namespace: '{{index .path.segments 1}}'
       syncPolicy:
         automated:
           prune: true
