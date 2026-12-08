@@ -1,76 +1,66 @@
-# GitOps Project
+# GitOps Project – Argo CD & Kubernetes
 
-GitOps repository for deploying and managing the Container App on Kubernetes using Helm and Argo CD. It supports separate development, QA, and production environments, with automated synchronization between Git and the Kubernetes cluster.
+## Overview
 
-## Project Overview
+This repository manages Kubernetes application deployments using GitOps and Argo CD.
 
-Project objectives:
-
-* Create a GitOps repository.
-* Store Helm charts and environment-specific configuration.
-* Use Argo CD ApplicationSet to generate applications for multiple environments.
-* Automate application deployment and updates using GitOps.
-* Document how to install, configure, and access Argo CD.
+It stores the Helm chart and generated Kubernetes manifests. Jenkins updates the repository with new application versions, while Argo CD monitors Git and synchronizes changes with the Kubernetes cluster.
 
 ## Project Structure
 
-```bash
-.
+```text
+GitOps-Project/
 ├── applicationsets/
 │   └── env-applicationset.yaml
 ├── helmchart/
-│   ├── Chart.yaml               
-│   ├── values.yaml              
-│   ├── templates/
-│   │   ├── configmap.yaml       
-│   │   ├── deployment.yaml      
-│   │   ├── ingress.yaml         
-│   │   └── service.yaml         
-│   └── env/
-│       ├── dev/
-│       │   └── values.yaml      
-│       ├── qa/
-│       │   └── values.yaml      
-│       └── prd/
-│           └── values.yaml     
-└── README.md                    
+│   ├── Chart.yaml
+│   ├── values.yaml
+│   └── templates/
+│       ├── configmap.yaml
+│       ├── deployment.yaml
+│       ├── ingress.yaml
+│       └── service.yaml
+├── systems/
+│   └── hr/
+│       └── qa/
+│           └── docker-app-demo.yaml
+└── README.md
 ```
 
-## Environment Differences
+- **applicationsets/** – Argo CD ApplicationSet configuration.
+- **helmchart/** – Helm chart used to generate Kubernetes manifests.
+- **systems/** – Generated application manifests organized by department and environment.
 
-Each environment uses the same Helm chart but has its own `values.yaml` file.
+## Workflow
 
-| Environment | Namespace | Replicas |
-|---|---|---:|
-| Development | `dev` | 1 |
-| QA | `qa` | 2 |
-| Production | `prd` | 3 |
-
-The replica counts are configured independently in each environment's values file. Other settings can also be customized per environment.
+1. Jenkins builds, tests, scans, and pushes the Docker image to Docker Hub.
+2. Jenkins uses Helm to generate Kubernetes manifests with the new image tag.
+3. Jenkins commits and pushes the generated manifest to `systems/<department>/qa/` in this repository.
+4. Argo CD ApplicationSet monitors the GitOps repository and discovers application manifest files.
+5. The ApplicationSet generates an Argo CD Application for each discovered manifest.
+6. Argo CD automatically synchronizes the desired configuration with Kubernetes.
+7. Kubernetes creates and maintains the application workloads.
 
 ## Prerequisites
 
-- Git
 - Kubernetes cluster (Minikube or another supported cluster)
-- kubectl`
-- Helm
-- Argo CD
-- Access to the GitOps repository
+- `kubectl`
+- Argo CD installed in the cluster
+- Access to this GitHub repository
 
-## Deployment Setup
+## Setup
+## Setup
 
-### 1. Clone the GitOps repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/LizaSaitov/GitOps-Project.git
 cd GitOps-Project
 ```
 
-### 2. Start the Kubernetes cluster
+### 2. Start Kubernetes
 
-**Local machine or cloud shell using Minikube**
-
-Install Minikube, `kubectl`, and Helm, then start the cluster:
+Use an existing Kubernetes cluster or start a local Minikube cluster:
 
 ```bash
 minikube start
@@ -79,15 +69,11 @@ kubectl get nodes
 
 ### 3. Install Argo CD
 
-Create the Argo CD namespace:
+Create the namespace and install Argo CD using Helm:
 
 ```bash
 kubectl create namespace argocd
-```
 
-Install Argo CD using Helm:
-
-```bash
 helm repo add argo-cd https://argoproj.github.io/argo-helm
 helm repo update
 
@@ -95,40 +81,36 @@ helm upgrade --install argocd argo-cd/argo-cd \
   --namespace argocd
 ```
 
-Check the Argo CD pods:
+Wait for the Argo CD pods to become ready:
 
 ```bash
 kubectl get pods -n argocd
 ```
 
-Wait until the required pods are running before continuing.
-
 ### 4. Apply the ApplicationSet
-
-From the root directory of the GitOps repository, run:
 
 ```bash
 kubectl apply -f applicationsets/env-applicationset.yaml
 ```
 
-The ApplicationSet uses a Git directory generator to discover the environment directories under `helmchart/env/`. It generates an Argo CD Application for each environment and selects the corresponding Helm values file.
+The ApplicationSet uses a Git directory generator to discover application manifests under:
 
-The generated applications deploy to the `dev`, `qa`, and `prd` namespaces. Automated synchronization, pruning, and self-healing are configured in the ApplicationSet.
+```text
+systems/*/qa/*.yaml
+```
+
+It generates Argo CD Applications for discovered manifests. Automated synchronization, pruning, and self-healing are configured.
 
 ### 5. Access the Argo CD web interface
 
-Start a port-forward in a terminal:
+Forward the Argo CD server port:
 
 ```bash
 kubectl port-forward svc/argocd-server \
   -n argocd 8080:443
 ```
 
-Keep this terminal running while accessing the interface.
-
-**Local machine:** Open `https://localhost:8080` in your browser.
-
-**Google Cloud Shell:** Use Cloud Shell's Web Preview feature to open port `8080`. If necessary, configure the port-forward and browser access according to your Cloud Shell environment.
+Open `https://localhost:8080` in your browser. In Google Cloud Shell, use Web Preview on port 8080.
 
 Retrieve the initial administrator password:
 
@@ -136,50 +118,30 @@ Retrieve the initial administrator password:
 kubectl get secret argocd-initial-admin-secret \
   -n argocd \
   -o jsonpath="{.data.password}" | base64 -d
-echo
 ```
 
 Log in with username `admin` and the retrieved password.
 
-### 6. Verify the deployments
+## Deployment Workflow
 
-Check the generated Argo CD applications:
+Once Jenkins and Argo CD are configured, you normally do not need to apply the ApplicationSet again for every application update.
 
-```bash
+1. Trigger the Jenkins pipeline from the Application repository.
+2. Jenkins builds and publishes the Docker image.
+3. Jenkins generates and pushes an updated manifest to this repository.
+4. Argo CD detects the Git change and synchronizes the application with Kubernetes.
+
+## Verify Deployment
+```
 kubectl get applications -n argocd
+kubectl get pods -A
+kubectl get services -A
 ```
 
-Check the deployments in each environment:
+## Updating Applications
 
-```bash
-kubectl get deployments -n dev
-kubectl get deployments -n qa
-kubectl get deployments -n prd
-```
+Application updates are normally triggered by the Jenkins pipeline in the Application repository.
 
-The applications should synchronize with the GitOps repository, and the deployments should reach their desired replica counts.
+When Jenkins pushes a new generated manifest to this repository, Argo CD detects the Git change and synchronizes the application with Kubernetes.
 
-## Deploying and Updating Applications
-
-Application configuration is managed through the GitOps repository.
-
-1. Update the relevant environment's `values.yaml` file or modify the Helm chart.
-2. Commit and push the changes to the GitOps repository. Changes can be pushed by the repository owner or another user with write access.
-3. Argo CD detects changes in the Git repository and automatically synchronizes the affected applications.
-4. Kubernetes applies the updated Kubernetes resources, and Kubernetes controllers work to maintain the desired state.
-
-For example, to change the development replica count, update:
-
-```
-helmchart/env/dev/values.yaml
-```
-
-Commit and push the change:
-
-```bash
-git add helmchart/env/dev/values.yaml
-git commit -m "Update development replicas"
-git push origin main
-```
-
-Argo CD then reconciles the development application with the updated configuration.
+Changes can also be made directly to the GitOps repository when updating deployment configuration.
