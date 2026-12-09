@@ -12,14 +12,6 @@ It stores the Helm chart and generated Kubernetes manifests. Jenkins updates the
 GitOps-Project/
 ├── applicationsets/
 │   └── env-applicationset.yaml
-├── helmchart/
-│   ├── Chart.yaml
-│   ├── values.yaml
-│   └── templates/
-│       ├── configmap.yaml
-│       ├── deployment.yaml
-│       ├── ingress.yaml
-│       └── service.yaml
 ├── systems/
 │   └── hr/
 │       └── qa/
@@ -28,7 +20,6 @@ GitOps-Project/
 ```
 
 - **applicationsets/** – Argo CD ApplicationSet configuration.
-- **helmchart/** – Helm chart used to generate Kubernetes manifests.
 - **systems/** – Generated application manifests organized by department and environment.
 
 ## Workflow
