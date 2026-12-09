@@ -1,22 +1,11 @@
-# systems/hr/qa/docker-app-demo.yaml
-# output of: helm template docker-app-demo ./helmchart --set pods.tag=26
-# (ConfigMap and Ingress omitted here for brevity)
----
-kind: Service
+
 apiVersion: v1
+kind: ConfigMap
 metadata:
-  name: docker-app-demo
-  labels:
-    app: docker-app-demo
-spec:
-  selector:
-    app: docker-app-demo
-  type: ClusterIP
-  ports:
-  - name: http
-    protocol: TCP
-    port: 8080
-    targetPort: 8080
+  name: docker-app-demo-configmap
+data:
+  dbname: db_mysql-test
+  dbtable: liza
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -36,7 +25,42 @@ spec:
     spec:
       containers:
         - name: docker-app-demo
-          image: "lizaaliza/docker-app-demo:26"
+          image: "lizaaliza/docker-app-demo:42"
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: docker-app-demo
+  labels:
+    app: docker-app-demo
+spec:
+  selector:
+    app: docker-app-demo
+  type: ClusterIP
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: docker-app-demo-ing
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: flask-app.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: docker-app-demo
+                port:
+                  number: 8080
+
