@@ -45,7 +45,7 @@ spec:
     spec:
       containers:
         - name: docker-app-demo
-          image: "lizaaliza/docker-app-demo:4"
+          image: "lizaaliza/docker-app-demo:6"
           imagePullPolicy: Always
           ports:
             - containerPort: 8080
