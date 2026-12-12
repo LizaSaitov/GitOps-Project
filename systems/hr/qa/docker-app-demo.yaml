@@ -1,0 +1,71 @@
+---
+# Source: helmchart/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: docker-app-demo-configmap
+data:
+  dbname: db_mysql-test
+  dbtable: liza
+---
+# Source: helmchart/templates/service.yaml
+kind: Service
+apiVersion: v1     
+metadata:
+  name:  docker-app-demo
+  labels:
+    app: docker-app-demo
+spec:
+  selector:
+    app: docker-app-demo    
+  type:  ClusterIP
+  ports:         
+  - name: http   
+    protocol: TCP
+    port: 8080
+    targetPort: 8080
+---
+# Source: helmchart/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: docker-app-demo-deployment
+    
+  labels:
+    app: docker-app-demo
+spec:
+  selector: 
+    matchLabels:
+      app: docker-app-demo
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        app: docker-app-demo
+    spec:
+      containers:
+        - name: docker-app-demo
+          image: "lizaaliza/docker-app-demo:4"
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+---
+# Source: helmchart/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: docker-app-demo-ing
+
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: flask-app.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: docker-app-demo
+                port:
+                  number: 8080
