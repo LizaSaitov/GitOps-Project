@@ -1,0 +1,71 @@
+---
+# Source: helmchart/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: example-configmap
+data:
+  dbname: db_mysql-test
+  dbtable: liza
+---
+# Source: helmchart/templates/service.yaml
+kind: Service
+apiVersion: v1     
+metadata:
+  name:  example
+  labels:
+    app: example
+spec:
+  selector:
+    app: example    
+  type:  ClusterIP
+  ports:         
+  - name: http   
+    protocol: TCP
+    port: 8080
+    targetPort: 8080
+---
+# Source: helmchart/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: example-deployment
+    
+  labels:
+    app: example
+spec:
+  selector: 
+    matchLabels:
+      app: example
+  replicas: 2
+  template:
+    metadata:
+      labels:
+        app: example
+    spec:
+      containers:
+        - name: example
+          image: "lizaaliza/example:10"
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+---
+# Source: helmchart/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: example-ing
+
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: flask-app.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: example
+                port:
+                  number: 8080
